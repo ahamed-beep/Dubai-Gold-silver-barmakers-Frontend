@@ -2,33 +2,44 @@
 
 import { useState, useEffect } from "react"
 import { Search, Edit, X, Filter, Calendar, Weight, Layers } from "lucide-react"
-import axiosInstance from "../../api/axios"
+import { supabase } from "../../api/supabaseClient"  // Changed from axiosInstance
 import { Link } from "react-router-dom"
 import { toast } from "react-toastify"
 
 export default function MobileGoldManagement() {
-  const [metals, setMetals] = useState([])
+  const [metals, setMetals] = useState([])  // Ensure it's always an array
+  const [loading, setLoading] = useState(true)  // Add loading state
   const [searchTerm, setSearchTerm] = useState("")
   const [weightTypeFilter, setWeightTypeFilter] = useState("all")
   const [metalTypeFilter, setMetalTypeFilter] = useState("all")
   const [dateFilter, setDateFilter] = useState("")
   const [showFilters, setShowFilters] = useState(false)
 
-  // Fetch metals from API
+  // Fetch metals from Supabase (same as GoldManagement)
   useEffect(() => {
     const fetchMetals = async () => {
       try {
-        const res = await axiosInstance.get("/metals")
-        setMetals(res.data)
+        setLoading(true)
+        const { data, error } = await supabase
+          .from('metals')
+          .select('*')
+          .order('created_at', { ascending: false });
+        
+        if (error) throw error;
+        setMetals(data || []);  // Ensure it's always an array
       } catch (err) {
-        console.error("Error fetching metals:", err)
+        console.error("Error fetching metals:", err);
+        toast.error("Failed to load metals data");
+        setMetals([]);  // Set empty array on error
+      } finally {
+        setLoading(false)
       }
     }
     fetchMetals()
   }, [])
 
   // Filter metals based on search & filters
-  const filteredData = metals.filter((item) => {
+  const filteredData = Array.isArray(metals) ? metals.filter((item) => {
     const matchesSearch =
       item.serial_number?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.origin?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -47,17 +58,24 @@ export default function MobileGoldManagement() {
       dateFilter === "" || item.production_date === dateFilter
 
     return matchesSearch && matchesWeightType && matchesMetalType && matchesDate
-  })
+  }) : []
 
   const handleDelete = async (id) => {
     if (window.confirm("Are you sure you want to delete this metal?")) {
       try {
-        await axiosInstance.delete(`/metals/${id}`)
-        toast.success("Data deleted successfully!")
-        setMetals((prev) => prev.filter(item => item.id !== id))
+        const { error } = await supabase
+          .from('metals')
+          .delete()
+          .eq('id', id);
+        
+        if (error) throw error;
+        
+        toast.success("Data deleted successfully!");
+        // Remove deleted item from state to update table instantly
+        setMetals((prev) => prev.filter(item => item.id !== id));
       } catch (error) {
-        console.error(error)
-        toast.error(error.response?.data?.message || "Failed to delete Data.")
+        console.error(error);
+        toast.error(error.message || "Failed to delete Data.");
       }
     }
   }
@@ -157,6 +175,18 @@ export default function MobileGoldManagement() {
       </div>
     </div>
   )
+
+  // Loading state
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading metals data...</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">

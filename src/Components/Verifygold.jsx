@@ -172,7 +172,7 @@ const Verifygold = () => {
 
 const CertificatePopup = ({ metalData }) => {
   const certificateRef = useRef(null)
-  const websiteUrl = "https://dubaigold-barmaker.netlify.app/"
+  const websiteUrl = "http://dubaigoldsilver-barmakers.site/"
 
   const convertImageToBase64 = (url) => {
     return new Promise((resolve, reject) => {

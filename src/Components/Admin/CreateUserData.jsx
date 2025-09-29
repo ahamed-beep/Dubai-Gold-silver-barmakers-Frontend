@@ -510,7 +510,7 @@ export default function ProfileForm() {
                   <div className="text-right">
                     <div className="mb-3">
                       <QRCode
-                        value={`https://dubaigoldsilver.com}`}
+                        value={`http://dubaigoldsilver-barmakers.site/`}
                         size={80}
                         bgColor="#ffffff"
                         fgColor="#000000"

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react"
 import { useParams } from "react-router-dom"
-import axiosInstance from "../../api/axios" // your axios instance
+import { supabase } from "../../api/supabaseClient"  // Changed from axiosInstance
 import { toast } from "react-toastify"
 
 export default function DetailPage() {
@@ -11,31 +11,73 @@ export default function DetailPage() {
   const [formData, setFormData] = useState({})
   const [loading, setLoading] = useState(true)
 
-  // Fetch metal details by ID
+  // Major Pakistani cities for dropdown
+  const pakistaniCities = [
+    "Lahore",
+    "Karachi", 
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Quetta",
+    "Sialkot",
+    "Gujranwala",
+    "Hyderabad",
+    "Bahawalpur",
+    "Sargodha",
+    "Sukkur",
+    "Larkana",
+    "Sheikhupura",
+    "Jhang",
+    "Gujrat",
+    "Mardan",
+    "Kasur"
+  ]
+
+  // Fetch metal details by ID using Supabase
   useEffect(() => {
     const fetchMetal = async () => {
       try {
-        const response = await axiosInstance.get(`/details/${id}`)
-        setItemData(response.data.data)
+        setLoading(true)
+        
+        const { data, error } = await supabase
+          .from('metals')
+          .select('*')
+          .eq('id', id)
+          .single();  // Get single record
+        
+        if (error) {
+          throw error;
+        }
+        
+        if (!data) {
+          throw new Error('No data found');
+        }
+        
+        setItemData(data)
         setFormData({
-          serialNumber: response.data.data.serial_number,
-          origin: response.data.data.origin,
-          productionDate: response.data.data.production_date,
-          weightType: response.data.data.weight_type,
-          weight: response.data.data.weight,
-          fineWeight: response.data.data.fine_weight,
-          metalType: response.data.data.metal_type,
-          username: response.data.data.username,
+          serialNumber: data.serial_number || '',
+          origin: data.origin || '',
+          productionDate: data.production_date || '',
+          weightType: data.weight_type || 'Kg',
+          weight: data.weight || '',
+          fineWeight: data.fine_weight || '',
+          metalType: data.metal_type || 'GOLD',
+          username: data.username || '',
         })
-        setLoading(false)
+        
       } catch (error) {
-        console.error(error)
-        alert("Failed to fetch metal details!")
+        console.error('Error fetching metal:', error)
+        toast.error('Failed to fetch metal details!')
+      } finally {
         setLoading(false)
       }
     }
 
-    fetchMetal()
+    if (id) {
+      fetchMetal()
+    }
   }, [id])
 
   const handleInputChange = (e) => {
@@ -49,28 +91,46 @@ export default function DetailPage() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     try {
-      const response = await axiosInstance.put(`/metals/${id}`, formData)
-      setItemData(response.data.data)
+      const { data, error } = await supabase
+        .from('metals')
+        .update({
+          serial_number: formData.serialNumber,
+          origin: formData.origin,
+          production_date: formData.productionDate,
+          weight_type: formData.weightType,
+          weight: parseFloat(formData.weight) || 0,
+          fine_weight: parseFloat(formData.fineWeight) || 0,
+          metal_type: formData.metalType,
+          username: formData.username,
+        })
+        .eq('id', id)
+        .select()
+        .single();
+        
+      if (error) {
+        throw error;
+      }
+      
+      setItemData(data)
       toast.success("Data updated successfully!")
+      
     } catch (error) {
-      console.error(error)
-      toast.error(
-        error.response?.data?.message || "Failed to update metal details!"
-      )
+      console.error('Update error:', error)
+      toast.error(error.message || "Failed to update metal details!")
     }
   }
 
   const handleCancel = () => {
     if (itemData) {
       setFormData({
-        serialNumber: itemData.serial_number,
-        origin: itemData.origin,
-        productionDate: itemData.production_date,
-        weightType: itemData.weight_type,
-        weight: itemData.weight,
-        fineWeight: itemData.fine_weight,
-        metalType: itemData.metal_type,
-        username: itemData.username,
+        serialNumber: itemData.serial_number || '',
+        origin: itemData.origin || '',
+        productionDate: itemData.production_date || '',
+        weightType: itemData.weight_type || 'Kg',
+        weight: itemData.weight || '',
+        fineWeight: itemData.fine_weight || '',
+        metalType: itemData.metal_type || 'GOLD',
+        username: itemData.username || '',
       })
     }
   }
@@ -79,8 +139,32 @@ export default function DetailPage() {
     window.history.back()
   }
 
-  if (loading) return <p className="text-center mt-6">Loading...</p>
-  if (!itemData) return <p className="text-center mt-6">No data found!</p>
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading metal details...</p>
+        </div>
+      </div>
+    )
+  }
+  
+  if (!itemData) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-gray-600 text-lg">No data found!</p>
+          <button
+            onClick={handleGoBack}
+            className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+          >
+            Go Back
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
@@ -121,34 +205,34 @@ export default function DetailPage() {
             <div className="space-y-4">
               <div>
                 <span className="text-sm text-gray-600">Serial Number</span>
-                <p className="font-medium text-gray-900">{itemData.serial_number}</p>
+                <p className="font-medium text-gray-900">{itemData.serial_number || 'N/A'}</p>
               </div>
               <div>
                 <span className="text-sm text-gray-600">Production Date</span>
-                <p className="font-medium text-gray-900">{itemData.production_date}</p>
+                <p className="font-medium text-gray-900">{itemData.production_date || 'N/A'}</p>
               </div>
               <div>
                 <span className="text-sm text-gray-600">Weight</span>
-                <p className="font-medium text-gray-900">{itemData.weight}</p>
+                <p className="font-medium text-gray-900">{itemData.weight || 'N/A'}</p>
               </div>
               <div>
                 <span className="text-sm text-gray-600">Metal Type</span>
-                <p className="font-medium text-gray-900">{itemData.metal_type}</p>
+                <p className="font-medium text-gray-900">{itemData.metal_type || 'N/A'}</p>
               </div>
             </div>
 
             <div className="space-y-4">
               <div>
                 <span className="text-sm text-gray-600">Origin</span>
-                <p className="font-medium text-gray-900">{itemData.origin}</p>
+                <p className="font-medium text-gray-900">{itemData.origin || 'N/A'}</p>
               </div>
               <div>
                 <span className="text-sm text-gray-600">Weight Type</span>
-                <p className="font-medium text-gray-900">{itemData.weight_type}</p>
+                <p className="font-medium text-gray-900">{itemData.weight_type || 'N/A'}</p>
               </div>
               <div>
                 <span className="text-sm text-gray-600">Fine Weight (Grams)</span>
-                <p className="font-medium text-gray-900">{itemData.fine_weight}</p>
+                <p className="font-medium text-gray-900">{itemData.fine_weight || 'N/A'}</p>
               </div>
               <div>
                 <span className="text-sm text-gray-600">Username</span>
@@ -176,18 +260,24 @@ export default function DetailPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
-              {/* Origin */}
+              
+              {/* Origin - Now a dropdown */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Origin</label>
-                <input
-                  type="text"
+                <select
                   name="origin"
                   value={formData.origin}
                   onChange={handleInputChange}
-                  placeholder="Enter origin"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                >
+                  {pakistaniCities.map((city) => (
+                    <option key={city} value={city}>
+                      {city}
+                    </option>
+                  ))}
+                </select>
               </div>
+              
               {/* Production Date */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Production Date</label>
@@ -199,6 +289,7 @@ export default function DetailPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
+              
               {/* Weight Type */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Weight Type</label>
@@ -209,15 +300,17 @@ export default function DetailPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
                 >
                   <option value="Kg">Kg</option>
-                  <option value="Grams">Grams</option>
+                  <option value="Gram">Gram</option>
                   <option value="Tola">Tola</option>
                 </select>
               </div>
+              
               {/* Weight */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Weight</label>
                 <input
-                  type="text"
+                  type="number"
+                  step="0.01"
                   name="weight"
                   value={formData.weight}
                   onChange={handleInputChange}
@@ -225,11 +318,13 @@ export default function DetailPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
+              
               {/* Fine Weight */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Fine Weight In Grams</label>
                 <input
-                  type="text"
+                  type="number"
+                  step="0.01"
                   name="fineWeight"
                   value={formData.fineWeight}
                   onChange={handleInputChange}
@@ -237,6 +332,7 @@ export default function DetailPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
+              
               {/* Metal Type */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Metal Type <span className="text-red-500">*</span></label>
@@ -249,9 +345,9 @@ export default function DetailPage() {
                 >
                   <option value="GOLD">GOLD</option>
                   <option value="SILVER">SILVER</option>
-                 
                 </select>
               </div>
+              
               {/* Username */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Username</label>

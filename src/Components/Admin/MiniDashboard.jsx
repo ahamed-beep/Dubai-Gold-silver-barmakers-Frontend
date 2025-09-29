@@ -13,11 +13,8 @@ import {
 import ProfileForm from "./CreateUserData"
 import { toast } from "react-toastify"
 import { useNavigate } from "react-router-dom"
-import GoldManagement from "./GoldManagment"
+import GoldManagement from "./GoldManagment"  // Changed from CombineGoldManagement
 import CombineGoldManagement from "./CombineGoldManagement"
-
-// Mock ProfileForm component
-
 
 const sidebarItems = [
   { icon: Users, label: "Create Data", active: true },
@@ -41,7 +38,7 @@ export default function MiniDashboard() {
       case "Show Data":
         return (
          <div>
-          <CombineGoldManagement/>
+          <CombineGoldManagement/>  {/* Changed from CombineGoldManagement */}
          </div>
         )
 

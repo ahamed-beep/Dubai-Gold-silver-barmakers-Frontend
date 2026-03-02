@@ -566,7 +566,7 @@ export default function ProfileForm() {
                 </table>
 
                 <div className="text-sm leading-relaxed text-gray-800">
-                  <div className="font-medium">www.Dubaigoldsilver.com</div>
+                  <div className="font-medium">www.dubaigoldsilver-barmakers.site</div>
                   <div className="font-medium">
                     Cell: +92 316 4646715 | Email: dubaigoldsilverbarmakers@gmail.com
                   </div>

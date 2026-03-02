@@ -94,7 +94,7 @@ export default function Certificate({ formData }) {
       {/* Footer */}
       <div className="text-sm text-black">
         <div className="mb-1">Shop#1, Aslam Plaza, Soha Bazar, Rang Mehal, Lahore.</div>
-        <div>Cell: 0300-0000000, www.Dubaigoldsilver.com</div>
+        <div>Cell: +92 316 4646715, www.dubaigoldsilver-barmakers.site</div>
       </div>
     </div>
   )

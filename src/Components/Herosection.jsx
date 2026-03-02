@@ -24,8 +24,9 @@ const HeroSection = () => {
       cta: "GET STARTED",
       image: "/Images/slider3.webp"
     }
-  ];
+  ]
 
+  //yah function juh han woh hero section mah jb slider ki images change huti han os doraan ka time interval ka function 
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentText((prev) => (prev + 1) % heroTexts.length);

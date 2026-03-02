@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from "react"
 import { QRCodeSVG } from "qrcode.react"
 import { X } from "lucide-react"
 import { supabase } from "../api/supabaseClient"
-
+  
 const Verifygold = () => {
   const [serialNumber, setSerialNumber] = useState("")
   const [showCertificate, setShowCertificate] = useState(false)
@@ -39,6 +39,13 @@ const Verifygold = () => {
   const fetchMetalData = async () => {
     setLoading(true)
     setError("")
+
+    if (serialNumber.includes('*')) {
+    setError("Invalid serial number format")
+    setLoading(false)
+    return
+  }
+  
     
     // If no serial number is entered, generate random data
     if (!serialNumber.trim()) {

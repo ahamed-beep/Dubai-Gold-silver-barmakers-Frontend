@@ -1,0 +1,202 @@
+import { useState, useEffect, useRef } from "react";
+import { useParams } from "react-router-dom";
+import QRCode from "react-qr-code";
+import { supabase } from "../api/supabaseClient";
+
+export default function CertificatePage() {
+  const { metalId } = useParams();
+  const [metal, setMetal] = useState(null);
+  const [siblings, setSiblings] = useState([]);
+  const [selectedId, setSelectedId] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const certificateRef = useRef(null);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      const { data: metalData, error: err } = await supabase
+        .from("metals_with_details")
+        .select("*")
+        .eq("id", metalId)
+        .single();
+
+      if (err || !metalData) {
+        setError("Certificate not found");
+        setLoading(false);
+        return;
+      }
+
+      setMetal(metalData);
+      setSelectedId(metalData.id);
+
+      const { data: siblingsData } = await supabase
+        .from("metals_with_details")
+        .select("*")
+        .eq("owner_id", metalData.owner_id);
+
+      setSiblings(siblingsData || []);
+      setLoading(false);
+    };
+    fetchData();
+  }, [metalId]);
+
+  const displayMetal = siblings.find((m) => m.id === Number(selectedId)) || metal;
+
+  const handleDownload = async () => {
+    if (!displayMetal) return;
+    try {
+      const logoBase64 = await imgToBase64("/Images/newlogo.webp");
+      const printWindow = window.open("", "_blank");
+      if (!printWindow) return;
+      const qrSvg = certificateRef.current?.querySelector("svg");
+      const svgData = qrSvg ? new XMLSerializer().serializeToString(qrSvg) : "";
+
+      printWindow.document.write(`<!DOCTYPE html><html><head><title>Certificate ${displayMetal.serial_number}</title>
+        <style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,sans-serif;background:#fff;color:#1f2937;padding:32px}
+        @media print{.no-print{display:none!important}}
+        .c{max-width:672px;margin:0 auto}.h{text-align:center;margin-bottom:24px}
+        .logo{width:64px;height:64px;object-fit:contain;margin:0 auto 8px}
+        .t{font-size:1.8rem;font-weight:bold;color:#DB9500}.sub{font-size:.9rem;color:#888;margin-top:4px}
+        .ct{text-align:center;margin-bottom:24px;font-size:1.5rem;font-weight:600}
+        .r{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #e5e7eb;font-size:1rem}
+        .r:last-child{border:none}.l{font-weight:600}.q{margin-top:20px}
+        .f{margin-top:24px;text-align:center;font-size:.75rem;color:#888}
+        </style></head><body><div class="c">
+        <div class="h"><img src="${logoBase64}" class="logo" alt=""/><div class="t">DUBAI Gold/Silver-BarMaker</div><div class="sub">Made in Pakistan</div></div>
+        <div class="ct">Certificate</div>
+        <div class="r"><span class="l">Owner</span><span>${displayMetal.owner_name}</span></div>
+        <div class="r"><span class="l">Serial Number</span><span>${displayMetal.serial_number}</span></div>
+        <div class="r"><span class="l">City</span><span>${displayMetal.owner_city || "-"}</span></div>
+        <div class="r"><span class="l">Metal Type</span><span>${displayMetal.metal_type}</span></div>
+        <div class="r"><span class="l">Weight</span><span>${displayMetal.weight} ${displayMetal.weight_type}</span></div>
+        <div class="r"><span class="l">Purity</span><span>${displayMetal.purity}</span></div>
+        <div class="r"><span class="l">Origin</span><span>${displayMetal.origin || "-"}</span></div>
+        <div class="r"><span class="l">Date</span><span>${displayMetal.production_date || "-"}</span></div>
+        <div class="q">${svgData}</div>
+        <div class="f"><p>This product ${displayMetal.serial_number} and its certificate are not challengeable in any court of law.</p></div>
+        </div><script>window.onload=function(){setTimeout(function(){window.print();window.onafterprint=function(){window.close()}},800)}</script></body></html>`);
+      printWindow.document.close();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-500"></div>
+      </div>
+    );
+  }
+
+  if (error || !metal) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-white">
+        <p className="text-gray-600 text-lg mb-4">{error || "Certificate not found"}</p>
+        <a href="/" className="text-blue-600 hover:underline">Go to homepage</a>
+      </div>
+    );
+  }
+
+  const certUrl = displayMetal ? `${window.location.origin}/certificate/${displayMetal.id}` : "";
+
+  return (
+    <div className="min-h-screen bg-white">
+      {siblings.length > 1 && (
+        <div className="border-b border-gray-200 bg-gray-50 px-4 py-4">
+          <p className="text-sm font-medium text-gray-700 mb-2">Select certificate:</p>
+          <div className="flex flex-wrap gap-2">
+            {siblings.map((m) => (
+              <button
+                key={m.id}
+                onClick={() => setSelectedId(m.id)}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  selectedId === m.id
+                    ? "bg-yellow-500 text-white"
+                    : "bg-white border border-gray-200 text-gray-700 hover:bg-gray-100"
+                }`}
+              >
+                {m.metal_type} {m.weight} {m.weight_type}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="p-4 text-right max-w-2xl mx-auto">
+        <button
+          onClick={handleDownload}
+          className="bg-[#F0B100] hover:bg-yellow-500 text-white px-4 py-2 rounded-md text-sm font-medium"
+        >
+          Download Certificate
+        </button>
+      </div>
+
+      <div className="flex items-center justify-center px-4 pb-12">
+        <div ref={certificateRef} className="bg-white p-8 max-w-2xl w-full">
+          <div className="text-center mb-8">
+            <div className="flex items-center justify-center mb-4">
+              <img
+                src="/Images/newlogo.webp"
+                className="w-20 h-20 object-contain mr-4"
+                alt="Logo"
+                onError={(e) => { e.target.style.display = "none"; }}
+              />
+              <div>
+                <div className="ml-80 md:ml-120 h-3 w-3 md:w-4 md:h-4">
+                  <img src="/Images/reg.webp" alt="" />
+                </div>
+                <div className="text-2xl md:text-4xl font-bold text-[#DB9500]">DUBAI Gold/Silver-BarMaker</div>
+              </div>
+            </div>
+            <div className="text-sm md:text-lg text-gray-600">Made in Pakistan</div>
+          </div>
+
+          <div className="text-center mb-8 text-3xl font-semibold text-gray-800">Certificate</div>
+
+          <div className="space-y-0 mb-8 text-lg">
+            {displayMetal && [
+              ["Owner", displayMetal.owner_name],
+              ["Serial Number", displayMetal.serial_number],
+              ["City", displayMetal.owner_city || "-"],
+              ["Metal Type", displayMetal.metal_type],
+              ["Weight", `${displayMetal.weight} ${displayMetal.weight_type}`],
+              ["Purity", displayMetal.purity],
+              ["Origin", displayMetal.origin || "-"],
+              ["Production Date", displayMetal.production_date || "-"],
+            ].map(([label, value], i, arr) => (
+              <div key={label} className={`flex justify-between py-4 ${i < arr.length - 1 ? "border-b border-gray-200" : ""}`}>
+                <span className="font-semibold text-gray-800">{label}</span>
+                <span className="text-gray-700">{value}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex items-end justify-start mb-6">
+            <QRCode value={certUrl} size={120} />
+          </div>
+
+          <div className="mt-8 text-sm text-gray-500 text-center">
+            <p>This product {displayMetal?.serial_number} and its certificate are not challengeable in any court of law.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function imgToBase64(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = img.width;
+      c.height = img.height;
+      c.getContext("2d").drawImage(img, 0, 0);
+      resolve(c.toDataURL("image/png"));
+    };
+    img.onerror = reject;
+    img.src = url;
+  });
+}

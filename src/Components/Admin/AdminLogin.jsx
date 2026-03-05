@@ -9,7 +9,6 @@ const AdminLogin = () => {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
-  const [forgotEmail, setForgotEmail] = useState("");
   const [checkingSession, setCheckingSession] = useState(true);
   const navigate = useNavigate();
 
@@ -72,19 +71,18 @@ const AdminLogin = () => {
 
   const handleForgotPassword = async (e) => {
     e.preventDefault();
-    if (!forgotEmail.trim()) {
-      toast.error("Please enter your email");
+    if (!email.trim()) {
+      toast.error("Please enter your registered email above");
       return;
     }
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(
-        forgotEmail.trim(),
+        email.trim(),
         { redirectTo: window.location.origin + "/reset-password" }
       );
       if (error) throw error;
       toast.success("Password reset email sent! Check your inbox.");
       setShowForgot(false);
-      setForgotEmail("");
     } catch (e) {
       toast.error(e.message || "Failed to send reset email");
     }
@@ -165,17 +163,17 @@ const AdminLogin = () => {
         ) : (
           <form onSubmit={handleForgotPassword} className="space-y-6">
             <p className="text-gray-600 text-center text-sm">
-              Enter your email and we'll send you a link to reset your password.
+              We'll send a reset link to your registered email. Enter it below.
             </p>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                <Mail className="h-5 w-5 text-white" />
+                <Mail className="h-5 w-5 text-gray-400" />
               </div>
               <input
                 type="email"
-                placeholder="Email address"
-                value={forgotEmail}
-                onChange={(e) => setForgotEmail(e.target.value)}
+                placeholder="Your registered email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 className="w-full pl-12 pr-4 py-4 bg-black text-white placeholder-gray-300 border-0 rounded-lg text-lg focus:ring-2 focus:ring-gray-400 focus:outline-none"
                 required
               />

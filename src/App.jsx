@@ -11,6 +11,7 @@ import OwnersList from './Components/Admin/OwnersList';
 import DealersList from './Components/Admin/DealersList';
 import CertificatePage from './Components/CertificatePage';
 import ResetPassword from './Components/ResetPassword';
+import DealersPage from './Components/DealersPage';
 import ProtectedRoute from './ProtectedRoute';
 
 const App = () => {
@@ -28,6 +29,7 @@ const App = () => {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Mainsection />} />
+          <Route path="/dealers" element={<DealersPage />} />
           <Route path="/certificate/:metalId" element={<CertificatePage />} />
           <Route path="/reset-password" element={<ResetPassword />} />
 

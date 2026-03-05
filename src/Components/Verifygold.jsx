@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import QRCode from "react-qr-code";
 import { supabase } from "../api/supabaseClient";
-import AuthorizedDealers from "./AuthorizedDealers";
 
 const SERIAL_REGEX = /^[a-zA-Z0-9]+$/;
 
@@ -14,7 +13,6 @@ const Verifygold = () => {
   const [metals, setMetals] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [showDealers, setShowDealers] = useState(false);
   const navigate = useNavigate();
 
   const handleSerialChange = (e) => {
@@ -127,14 +125,16 @@ const Verifygold = () => {
 
           {owner && metals.length > 0 && (
             <div className="mt-12 w-full max-w-2xl space-y-4">
-              <p className="text-white text-center font-medium">
-                Owner: {owner.full_name} | Serial: {owner.serial_number} | City: {owner.city || "-"}
-              </p>
+              <div className="bg-black/50 backdrop-blur-sm rounded-lg px-6 py-3 text-center">
+                <p className="text-yellow-300 font-medium">
+                  Owner: {owner.full_name} | Serial: {owner.serial_number} | City: {owner.city || "-"}
+                </p>
+              </div>
               <div className="flex justify-center">
                 <button
                   type="button"
-                  onClick={() => setShowDealers(true)}
-                  className="bg-gray-200 hover:bg-gray-300 text-gray-700 text-sm px-5 py-2 rounded-md transition-colors duration-200"
+                  onClick={() => navigate("/dealers")}
+                  className="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-medium text-sm px-5 py-2 rounded-md transition-colors duration-200 shadow-md"
                 >
                   Authorized Dealers
                 </button>
@@ -148,8 +148,6 @@ const Verifygold = () => {
           )}
         </div>
       </div>
-
-      {showDealers && <AuthorizedDealers onClose={() => setShowDealers(false)} />}
 
       <div className="absolute bottom-5 right-5 z-30">
         <div className="w-25 h-25 text-white flex items-center justify-center">

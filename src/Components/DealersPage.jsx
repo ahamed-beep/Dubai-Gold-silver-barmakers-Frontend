@@ -1,14 +1,13 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../api/supabaseClient";
-import { MapPin, Phone, Mail, Globe, Image as ImageIcon, Search } from "lucide-react";
-import Navbar from "./Navbar";
-import AtombeatFooter from "./Footer";
+import { MapPin, Phone, Mail, Globe, Image as ImageIcon, ArrowLeft } from "lucide-react";
+import PageLayout from "./PageLayout";
 
 export default function DealersPage() {
   const [dealers, setDealers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [search, setSearch] = useState("");
   const [cityFilter, setCityFilter] = useState("");
 
   useEffect(() => {
@@ -25,101 +24,104 @@ export default function DealersPage() {
   }, []);
 
   const cities = useMemo(() => {
-    const set = new Set();
-    (dealers || []).forEach((d) => d.city && set.add(d.city));
+    const set = new Set(dealers.map((d) => d.city || "Other").filter(Boolean));
     return Array.from(set).sort();
   }, [dealers]);
 
-  const filtered = useMemo(() => {
+  const filteredAndGrouped = useMemo(() => {
     let list = dealers;
-    if (cityFilter) {
-      list = list.filter((d) => (d.city || "").toLowerCase() === cityFilter.toLowerCase());
-    }
-    if (searchTerm.trim()) {
-      const term = searchTerm.trim().toLowerCase();
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
       list = list.filter(
         (d) =>
-          (d.name || "").toLowerCase().includes(term) ||
-          (d.address || "").toLowerCase().includes(term) ||
-          (d.city || "").toLowerCase().includes(term) ||
-          (d.phone || "").includes(term) ||
-          (d.email || "").toLowerCase().includes(term) ||
-          (d.website || "").toLowerCase().includes(term)
+          (d.name || "").toLowerCase().includes(q) ||
+          (d.city || "").toLowerCase().includes(q) ||
+          (d.address || "").toLowerCase().includes(q)
       );
     }
-    return list;
-  }, [dealers, cityFilter, searchTerm]);
-
-  const grouped = useMemo(() => {
-    const acc = {};
-    filtered.forEach((d) => {
+    if (cityFilter) {
+      list = list.filter((d) => (d.city || "Other") === cityFilter);
+    }
+    const grouped = {};
+    list.forEach((d) => {
       const city = d.city || "Other";
-      if (!acc[city]) acc[city] = [];
-      acc[city].push(d);
+      if (!grouped[city]) grouped[city] = [];
+      grouped[city].push(d);
     });
-    return acc;
-  }, [filtered]);
+    return grouped;
+  }, [dealers, search, cityFilter]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
-      <Navbar />
-      <main className="flex-1">
-        <div className="max-w-6xl mx-auto px-4 py-8 md:py-12">
-          <div className="mb-8">
-            <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">Authorized Dealers</h1>
-            <p className="text-gray-600">Find our trusted dealers near you</p>
+    <PageLayout>
+      <div className="py-8 px-4 md:px-8">
+        <div className="max-w-4xl mx-auto">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 text-yellow-300 hover:text-yellow-400 font-medium mb-6 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to Verification
+          </Link>
+
+          <h1 className="text-2xl md:text-3xl font-bold text-white mb-6">Authorized Dealers</h1>
+
+          <div className="mb-10 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+            <div className="flex flex-wrap gap-4 p-6 justify-center items-center">
+              <img
+                src="/Images/gold-bars.png"
+                alt="Dubai Fine Gold bars"
+                className="h-32 md:h-40 object-contain"
+              />
+              <img
+                src="/Images/silver-bar-10-tola.png"
+                alt="Dubai 10 Tola Fine Silver"
+                className="h-32 md:h-40 object-contain"
+              />
+              <img
+                src="/Images/silver-bars-1-tola.png"
+                alt="Dubai 1 Tola Fine Silver"
+                className="h-32 md:h-40 object-contain"
+              />
+            </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-gray-200 p-4 md:p-6 mb-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Search by name, address, city, phone, email..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                />
-              </div>
-              <div>
-                <select
-                  value={cityFilter}
-                  onChange={(e) => setCityFilter(e.target.value)}
-                  className="w-full px-4 py-2.5 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
-                >
-                  <option value="">All Cities</option>
-                  {cities.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+          <div className="flex flex-col sm:flex-row gap-4 mb-8">
+            <input
+              type="text"
+              placeholder="Search by name, city, or address..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+            />
+            <select
+              value={cityFilter}
+              onChange={(e) => setCityFilter(e.target.value)}
+              className="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent bg-white min-w-[180px]"
+            >
+              <option value="">All cities</option>
+              {cities.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
           </div>
 
           {loading ? (
-            <div className="flex justify-center py-20">
+            <div className="flex justify-center py-16">
               <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-yellow-500" />
             </div>
-          ) : Object.keys(grouped).length === 0 ? (
-            <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-              <p className="text-gray-500 text-lg">No dealers found</p>
-              <p className="text-gray-400 text-sm mt-2">Try adjusting your search or city filter</p>
-              <Link to="/" className="inline-block mt-6 text-yellow-600 hover:text-yellow-700 font-medium">
-                ← Back to home
-              </Link>
-            </div>
+          ) : Object.keys(filteredAndGrouped).length === 0 ? (
+            <p className="text-center text-gray-300 py-16">No authorized dealers found</p>
           ) : (
             <div className="space-y-10">
-              {Object.entries(grouped).map(([city, list]) => (
+              {Object.entries(filteredAndGrouped).map(([city, list]) => (
                 <div key={city}>
-                  <h2 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
-                    <MapPin className="w-5 h-5 text-yellow-600" />
+                  <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4 flex items-center gap-2">
+                    <MapPin className="w-4 h-4" />
                     {city}
                   </h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {list.map((d) => (
                       <div
                         key={d.id}
@@ -137,32 +139,30 @@ export default function DealersPage() {
                               <ImageIcon className="w-6 h-6 text-gray-300" />
                             </div>
                           )}
-                          <div className="min-w-0 flex-1">
+                          <div>
                             <h3 className="font-semibold text-gray-900">{d.name}</h3>
-                            {d.address && (
-                              <p className="text-sm text-gray-500 mt-0.5 line-clamp-2">{d.address}</p>
-                            )}
+                            {d.address && <p className="text-xs text-gray-500 mt-0.5">{d.address}</p>}
                           </div>
                         </div>
                         <div className="space-y-1.5 text-sm text-gray-600">
                           {d.phone && (
                             <p className="flex items-center gap-2">
-                              <Phone className="w-4 h-4 text-gray-400 flex-shrink-0" /> {d.phone}
+                              <Phone className="w-4 h-4 text-gray-400" /> {d.phone}
                             </p>
                           )}
                           {d.email && (
                             <p className="flex items-center gap-2">
-                              <Mail className="w-4 h-4 text-gray-400 flex-shrink-0" /> {d.email}
+                              <Mail className="w-4 h-4 text-gray-400" /> {d.email}
                             </p>
                           )}
                           {d.website && (
                             <p className="flex items-center gap-2">
-                              <Globe className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                              <Globe className="w-4 h-4 text-gray-400" />
                               <a
                                 href={d.website.startsWith("http") ? d.website : `https://${d.website}`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-blue-600 hover:underline truncate"
+                                className="text-blue-600 hover:underline"
                               >
                                 {d.website}
                               </a>
@@ -176,18 +176,8 @@ export default function DealersPage() {
               ))}
             </div>
           )}
-
-          <div className="mt-10 text-center">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-2 text-yellow-600 hover:text-yellow-700 font-medium"
-            >
-              ← Back to verification
-            </Link>
-          </div>
         </div>
-      </main>
-      <AtombeatFooter />
-    </div>
+      </div>
+    </PageLayout>
   );
 }

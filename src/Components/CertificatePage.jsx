@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import QRCode from "react-qr-code";
 import { supabase } from "../api/supabaseClient";
+import PageLayout from "./PageLayout";
 
 export default function CertificatePage() {
   const { metalId } = useParams();
@@ -83,28 +84,33 @@ export default function CertificatePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-500"></div>
-      </div>
+      <PageLayout>
+        <div className="min-h-[60vh] flex items-center justify-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-500"></div>
+        </div>
+      </PageLayout>
     );
   }
 
   if (error || !metal) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-white">
-        <p className="text-gray-600 text-lg mb-4">{error || "Certificate not found"}</p>
-        <a href="/" className="text-blue-600 hover:underline">Go to homepage</a>
-      </div>
+      <PageLayout>
+        <div className="min-h-[60vh] flex flex-col items-center justify-center">
+          <p className="text-white text-lg mb-4">{error || "Certificate not found"}</p>
+          <Link to="/" className="text-yellow-300 hover:text-yellow-400 hover:underline">Go to homepage</Link>
+        </div>
+      </PageLayout>
     );
   }
 
   const certUrl = displayMetal ? `${window.location.origin}/certificate/${displayMetal.id}` : "";
 
   return (
-    <div className="min-h-screen bg-white">
+    <PageLayout>
+      <div className="py-8">
       {siblings.length > 1 && (
-        <div className="border-b border-gray-200 bg-gray-50 px-4 py-4">
-          <p className="text-sm font-medium text-gray-700 mb-2">Select certificate:</p>
+        <div className="border-b border-gray-200 bg-black/30 backdrop-blur-sm px-4 py-4">
+          <p className="text-sm font-medium text-white mb-2">Select certificate:</p>
           <div className="flex flex-wrap gap-2">
             {siblings.map((m) => (
               <button
@@ -133,7 +139,7 @@ export default function CertificatePage() {
       </div>
 
       <div className="flex items-center justify-center px-4 pb-12">
-        <div ref={certificateRef} className="bg-white p-8 max-w-2xl w-full">
+        <div ref={certificateRef} className="bg-white p-8 max-w-2xl w-full rounded-lg shadow-xl">
           <div className="text-center mb-8">
             <div className="flex items-center justify-center mb-4">
               <img
@@ -181,7 +187,8 @@ export default function CertificatePage() {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </PageLayout>
   );
 }
 

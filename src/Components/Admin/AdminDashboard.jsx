@@ -1,139 +1,76 @@
-"use client"
-
-import { useState } from "react"
-import {
-  LayoutDashboard,
-  Users,
-  History,
-  ArrowUpDown,
-  Minus,
-  MessageSquare,
-  Megaphone,
-  Component,
-  Code,
-  Shield,
-  LogOut,
-  User,
-  DollarSign,
-  TrendingUp,
-  Wallet,
-  Star,
-  Send,
-  Settings,
-} from "lucide-react"
-import ProfileForm from "./CreateUserData"
-import { useNavigate } from "react-router-dom"
-import { toast } from "react-toastify"
-import GoldManagement from "./GoldManagment"
-import CombineGoldManagement from "./CombineGoldManagement"
-
-const sidebarItems = [
-  { icon: Users, label: "Create Data",active: true  },
-  { icon: History, label: "Show data" },
-]
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { supabase } from "../../api/supabaseClient";
+import { LayoutDashboard, PlusCircle, List, Store, Users } from "lucide-react";
 
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState("Create Data")
-  const navigate =useNavigate()
+  const [counts, setCounts] = useState({ metals: 0, owners: 0, dealers: 0 });
 
-  const renderContent = () => {
-    switch (activeTab) {
-     
+  useEffect(() => {
+    const fetchCounts = async () => {
+      const [metalsRes, ownersRes, dealersRes] = await Promise.all([
+        supabase.from("metals_with_details").select("*", { count: "exact", head: true }),
+        supabase.from("owners").select("*", { count: "exact", head: true }),
+        supabase.from("authorized_dealers").select("*", { count: "exact", head: true }),
+      ]);
+      setCounts({
+        metals: metalsRes.count ?? 0,
+        owners: ownersRes.count ?? 0,
+        dealers: dealersRes.count ?? 0,
+      });
+    };
+    fetchCounts();
+  }, []);
 
-      
+  const cards = [
+    { label: "Total Metals", value: counts.metals, icon: LayoutDashboard },
+    { label: "Total Owners", value: counts.owners, icon: Users },
+    { label: "Total Dealers", value: counts.dealers, icon: Store },
+  ];
 
-      case "Create Data":
-        return (
-          <div>
-            <ProfileForm/>
-          </div>
-        )
+  const links = [
+    { to: "/admin/create", label: "Create Metal Entry", icon: PlusCircle },
+    { to: "/admin/metals", label: "All Metals", icon: List },
+    { to: "/admin/owners", label: "Owners", icon: Users },
+    { to: "/admin/dealers", label: "Dealers", icon: Store },
+  ];
 
-      case "Show data":
-        return (
-         <div>
-          <CombineGoldManagement/>
-         </div>
-        )
-
-   
-
-    
-    }
-  }
-
-const handlelogout=()=>{
-  localStorage.removeItem("token");
-  navigate('/')
-  toast.success('signout successfull')
-}
   return (
-    <div className="min-h-screen bg-gray-50 flex">
-      {/* Sidebar */}
-      <div className="w-64 bg-white shadow-lg border-r border-gray-200 animate-fade-in-left">
-        {/* Logo Section */}
-        <div className="p-6 border-b border-gray-200">
-          <div className="flex items-center space-x-3">
-           
+    <div>
+      <h1 className="text-2xl font-semibold text-gray-900 mb-6">Dashboard</h1>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        {cards.map(({ label, value, icon: Icon }) => (
+          <div
+            key={label}
+            className="bg-white rounded-xl border border-gray-200 p-6 flex items-center gap-4"
+          >
+            <div className="w-12 h-12 bg-yellow-50 rounded-lg flex items-center justify-center">
+              <Icon className="w-6 h-6 text-yellow-600" />
+            </div>
             <div>
-              <h1 className="font-semibold text-gray-900">Admin</h1>
-              <p className="text-sm text-gray-500">Management System</p>
+              <p className="text-sm text-gray-500 font-medium">{label}</p>
+              <p className="text-2xl font-bold text-gray-900">{value}</p>
             </div>
           </div>
-        </div>
-
-        {/* Navigation */}
-        <nav className="p-4 space-y-2">
-          {sidebarItems.map((item, index) => (
-            <button
-              key={item.label}
-              onClick={() => setActiveTab(item.label)}
-              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-left transition-all duration-300 hover:bg-gray-100 animate-fade-in-up ${
-                activeTab === item.label
-                  ? "bg-gray-100 text-blue-600 border-r-2 border-blue-600"
-                  : "text-gray-700 hover:text-gray-900"
-              }`}
-              style={{ animationDelay: `${index * 50}ms` }}
-            >
-              <item.icon className="w-5 h-5" />
-              <span className="font-medium">{item.label}</span>
-            </button>
-          ))}
-        </nav>
-
-        {/* Sign Out */}
-        <div className="absolute bottom-4 left-4 right-4">
-          
-          <button onClick={handlelogout} className=" flex items-center justify-start px-4 py-2 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors duration-300">
-            <LogOut className="w-5 h-5 mr-3" />
-            Sign Out
-          </button>
-        </div>
+        ))}
       </div>
 
-      {/* Main Content */}
-      <div className="flex-1 p-8">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-8 animate-fade-in-right">
-          <div className="flex items-center space-x-2">
-            {sidebarItems.find((item) => item.label === activeTab) && (
-              <>
-                {
-                  (() => {
-                    const item = sidebarItems.find((item) => item.label === activeTab)
-                    return item ? <item.icon className="w-6 h-6 text-gray-600" /> : null
-                  })()
-                }
-                <h1 className="text-2xl font-semibold text-gray-900">{activeTab}</h1>
-              </>
-            )}
-          </div>
+      <div className="bg-white rounded-xl border border-gray-200 p-6">
+        <h2 className="text-lg font-semibold text-gray-800 mb-4">Quick Links</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {links.map(({ to, label, icon: Icon }) => (
+            <Link
+              key={to}
+              to={to}
+              className="flex items-center gap-3 px-4 py-3 rounded-lg border border-gray-200 hover:bg-yellow-50 hover:border-yellow-200 transition-colors"
+            >
+              <Icon className="w-5 h-5 text-gray-600" />
+              <span className="font-medium text-gray-800">{label}</span>
+            </Link>
+          ))}
         </div>
-
-        {renderContent()}
-
-        
       </div>
     </div>
-  )
+  );
 }

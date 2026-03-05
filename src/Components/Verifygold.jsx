@@ -110,6 +110,7 @@ const Verifygold = () => {
           <img src="/Images/stamp.webp" alt="" />
         </div>
       </div>
+
     </main>
   );
 };

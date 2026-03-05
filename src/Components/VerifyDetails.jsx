@@ -160,7 +160,7 @@ export default function VerifyDetails() {
                     onSubmit={handleVerify}
                     className="space-y-5 w-full max-w-sm bg-transparent bg-opacity-90 p-6 rounded-lg shadow-lg backdrop-blur-sm"
                   >
-                    <p className="text-sm text-yellow-300 text-center font-medium">
+                    <p className="text-sm text-[#B8860B] text-center font-medium">
                       Enter the details of your metal to verify
                     </p>
 
@@ -329,11 +329,6 @@ export default function VerifyDetails() {
         <AtombeatFooter />
       </div>
 
-      <div className="absolute bottom-5 right-5 z-30">
-        <div className="w-25 h-25 text-white flex items-center justify-center">
-          <img src="/Images/stamp.webp" alt="" />
-        </div>
-      </div>
     </div>
   );
 }

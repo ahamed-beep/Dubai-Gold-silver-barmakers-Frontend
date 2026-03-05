@@ -243,11 +243,6 @@ export default function DealersPage() {
         <AtombeatFooter />
       </div>
 
-      <div className="absolute bottom-5 right-5 z-30">
-        <div className="w-25 h-25 text-white flex items-center justify-center">
-          <img src="/Images/stamp.webp" alt="" />
-        </div>
-      </div>
     </div>
   );
 }

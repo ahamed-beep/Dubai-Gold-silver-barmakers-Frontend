@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import QRCode from "react-qr-code";
 import { supabase } from "../api/supabaseClient";
-import PageLayout from "./PageLayout";
+import Navbar from "./Navbar";
+import AtombeatFooter from "./Footer";
 
 export default function CertificatePage() {
   const { metalId } = useParams();
@@ -67,7 +68,6 @@ export default function CertificatePage() {
         <div class="ct">Certificate</div>
         <div class="r"><span class="l">Owner</span><span>${displayMetal.owner_name}</span></div>
         <div class="r"><span class="l">Serial Number</span><span>${displayMetal.serial_number}</span></div>
-        <div class="r"><span class="l">City</span><span>${displayMetal.owner_city || "-"}</span></div>
         <div class="r"><span class="l">Metal Type</span><span>${displayMetal.metal_type}</span></div>
         <div class="r"><span class="l">Weight</span><span>${displayMetal.weight} ${displayMetal.weight_type}</span></div>
         <div class="r"><span class="l">Purity</span><span>${displayMetal.purity}</span></div>
@@ -82,35 +82,53 @@ export default function CertificatePage() {
     }
   };
 
+  const PageWrapper = ({ children }) => (
+    <div className="min-h-screen relative">
+      <div
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: `url('/Images/burj.webp')` }}
+      />
+      <div className="absolute inset-0 bg-black/40" />
+      <div className="relative z-10 flex flex-col min-h-screen">
+        <Navbar />
+        <div className="flex-1 flex flex-col">{children}</div>
+        <AtombeatFooter />
+      </div>
+      <div className="absolute bottom-5 right-5 z-30">
+        <img src="/Images/stamp.webp" alt="" className="w-25 h-25" />
+      </div>
+    </div>
+  );
+
   if (loading) {
     return (
-      <PageLayout>
-        <div className="min-h-[60vh] flex items-center justify-center">
+      <PageWrapper>
+        <div className="flex-1 flex items-center justify-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-yellow-500"></div>
         </div>
-      </PageLayout>
+      </PageWrapper>
     );
   }
 
   if (error || !metal) {
     return (
-      <PageLayout>
-        <div className="min-h-[60vh] flex flex-col items-center justify-center">
+      <PageWrapper>
+        <div className="flex-1 flex flex-col items-center justify-center">
           <p className="text-white text-lg mb-4">{error || "Certificate not found"}</p>
-          <Link to="/" className="text-yellow-300 hover:text-yellow-400 hover:underline">Go to homepage</Link>
+          <a href="/" className="text-[#E4B02D] hover:text-yellow-400 font-medium">Go to homepage</a>
         </div>
-      </PageLayout>
+      </PageWrapper>
     );
   }
 
   const certUrl = displayMetal ? `${window.location.origin}/certificate/${displayMetal.id}` : "";
 
   return (
-    <PageLayout>
-      <div className="py-8">
+    <PageWrapper>
+    <div className="flex-1 py-8 px-4">
       {siblings.length > 1 && (
-        <div className="border-b border-gray-200 bg-black/30 backdrop-blur-sm px-4 py-4">
-          <p className="text-sm font-medium text-white mb-2">Select certificate:</p>
+        <div className="border-b border-gray-200 bg-white/90 backdrop-blur-sm px-4 py-4 mb-4 rounded-lg mx-4">
+          <p className="text-sm font-medium text-gray-700 mb-2">Select certificate:</p>
           <div className="flex flex-wrap gap-2">
             {siblings.map((m) => (
               <button
@@ -139,7 +157,7 @@ export default function CertificatePage() {
       </div>
 
       <div className="flex items-center justify-center px-4 pb-12">
-        <div ref={certificateRef} className="bg-white p-8 max-w-2xl w-full rounded-lg shadow-xl">
+        <div ref={certificateRef} className="bg-white/95 backdrop-blur-sm rounded-xl shadow-lg p-8 max-w-2xl w-full">
           <div className="text-center mb-8">
             <div className="flex items-center justify-center mb-4">
               <img
@@ -164,7 +182,6 @@ export default function CertificatePage() {
             {displayMetal && [
               ["Owner", displayMetal.owner_name],
               ["Serial Number", displayMetal.serial_number],
-              ["City", displayMetal.owner_city || "-"],
               ["Metal Type", displayMetal.metal_type],
               ["Weight", `${displayMetal.weight} ${displayMetal.weight_type}`],
               ["Purity", displayMetal.purity],
@@ -187,8 +204,8 @@ export default function CertificatePage() {
           </div>
         </div>
       </div>
-      </div>
-    </PageLayout>
+    </div>
+    </PageWrapper>
   );
 }
 

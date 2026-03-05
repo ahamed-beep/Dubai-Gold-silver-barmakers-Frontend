@@ -68,12 +68,12 @@ export default function DealersList() {
       const { data: { user } } = await supabase.auth.getUser();
       const payload = {
         name: formData.name.trim(),
-        city: formData.city.trim(),
-        address: formData.address.trim(),
-        phone: formData.phone.trim(),
-        email: formData.email.trim(),
-        website: formData.website.trim(),
-        image_url: formData.image_url,
+        city: formData.city.trim() || null,
+        address: formData.address.trim() || null,
+        phone: formData.phone.trim() || null,
+        email: formData.email.trim() || null,
+        website: formData.website.trim() || null,
+        image_url: formData.image_url || null,
         is_active: formData.is_active,
       };
 
@@ -162,7 +162,7 @@ export default function DealersList() {
               <input type="text" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-yellow-400" placeholder="Phone" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Email <span className="text-gray-400">(optional)</span></label>
               <input type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-yellow-400" placeholder="Email" />
             </div>
             <div>
@@ -170,7 +170,7 @@ export default function DealersList() {
               <input type="text" value={formData.website} onChange={(e) => setFormData({ ...formData, website: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-yellow-400" placeholder="https://..." />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Image</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Image <span className="text-gray-400">(optional)</span></label>
               <div className="flex items-center gap-3 flex-wrap">
                 {formData.image_url && (
                   <div className="relative inline-block">

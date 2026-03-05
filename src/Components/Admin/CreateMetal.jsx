@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "../../api/supabaseClient";
 import { toast } from "react-toastify";
-import { CheckCircle, Lock, Unlock, Printer, X } from "lucide-react";
+import { CheckCircle, Printer, X } from "lucide-react";
 import QRCode from "react-qr-code";
+import PAKISTANI_CITIES from "../../constants/pakistaniCities";
 
 const WEIGHT_TYPES = ["Tola", "Gram", "Kilo", "Ounce"];
 const METAL_TYPES = ["GOLD", "SILVER", "PLATINUM", "COPPER", "OTHERS"];
@@ -12,7 +13,7 @@ export default function CreateMetal() {
   const [serialNumber, setSerialNumber] = useState("");
   const [ownerExists, setOwnerExists] = useState(false);
   const [ownerId, setOwnerId] = useState(null);
-  const [ownerData, setOwnerData] = useState({ full_name: "", phone: "", city: "" });
+  const [ownerData, setOwnerData] = useState({ full_name: "", phone: "" });
   const [metalData, setMetalData] = useState({
     origin: "",
     production_date: "",
@@ -22,7 +23,6 @@ export default function CreateMetal() {
     purity: "",
     username: "",
   });
-  const [isLocked, setIsLocked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [showCertificate, setShowCertificate] = useState(false);
   const [lastCreated, setLastCreated] = useState(null);
@@ -33,35 +33,71 @@ export default function CreateMetal() {
     if (!serialNumber.trim() || !SERIAL_REGEX.test(serialNumber)) {
       setOwnerExists(false);
       setOwnerId(null);
-      if (!isLocked) {
-        setOwnerData({ full_name: "", phone: "", city: "" });
-      }
+      setOwnerData({ full_name: "", phone: "" });
+      setMetalData({
+        origin: "",
+        production_date: "",
+        metal_type: "GOLD",
+        weight_type: "Tola",
+        weight: "",
+        purity: "",
+        username: "",
+      });
       return;
     }
 
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(async () => {
-      const { data } = await supabase
+      const trimmed = serialNumber.trim();
+
+      const { data: owner } = await supabase
         .from("owners")
         .select("*")
-        .eq("serial_number", serialNumber.trim())
+        .eq("serial_number", trimmed)
         .single();
 
-      if (data) {
+      if (owner) {
         setOwnerExists(true);
-        setOwnerId(data.id);
-        setOwnerData({ full_name: data.full_name, phone: data.phone || "", city: data.city || "" });
+        setOwnerId(owner.id);
+        setOwnerData({ full_name: owner.full_name, phone: owner.phone || "" });
+
+        const { data: metals } = await supabase
+          .from("metals")
+          .select("*")
+          .eq("owner_id", owner.id)
+          .order("created_at", { ascending: false })
+          .limit(1);
+
+        if (metals && metals.length > 0) {
+          const latest = metals[0];
+          setMetalData({
+            origin: latest.origin || "",
+            production_date: latest.production_date || "",
+            metal_type: latest.metal_type || "GOLD",
+            weight_type: latest.weight_type || "Tola",
+            weight: latest.weight?.toString() || "",
+            purity: latest.purity?.toString() || "",
+            username: latest.username || "",
+          });
+        }
       } else {
         setOwnerExists(false);
         setOwnerId(null);
-        if (!isLocked) {
-          setOwnerData({ full_name: "", phone: "", city: "" });
-        }
+        setOwnerData({ full_name: "", phone: "" });
+        setMetalData({
+          origin: "",
+          production_date: "",
+          metal_type: "GOLD",
+          weight_type: "Tola",
+          weight: "",
+          purity: "",
+          username: "",
+        });
       }
     }, 400);
 
     return () => clearTimeout(debounceRef.current);
-  }, [serialNumber, isLocked]);
+  }, [serialNumber]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -107,7 +143,6 @@ export default function CreateMetal() {
             serial_number: serialNumber.trim(),
             full_name: ownerData.full_name.trim(),
             phone: ownerData.phone.trim() || null,
-            city: ownerData.city.trim() || null,
             created_by: user?.id,
           })
           .select()
@@ -117,6 +152,15 @@ export default function CreateMetal() {
         currentOwnerId = newOwner.id;
         setOwnerId(newOwner.id);
         setOwnerExists(true);
+      } else {
+        const { error: updateErr } = await supabase
+          .from("owners")
+          .update({
+            full_name: ownerData.full_name.trim(),
+            phone: ownerData.phone.trim() || null,
+          })
+          .eq("id", currentOwnerId);
+        if (updateErr) throw updateErr;
       }
 
       const { data: newMetal, error: metalErr } = await supabase
@@ -141,16 +185,9 @@ export default function CreateMetal() {
         ...newMetal,
         serial_number: serialNumber.trim(),
         owner_name: ownerData.full_name,
-        owner_city: ownerData.city,
       });
 
-      setIsLocked(true);
       setShowCertificate(true);
-      setSerialNumber("");
-      setOwnerExists(false);
-      setOwnerId(null);
-      setOwnerData({ full_name: "", phone: "", city: "" });
-      setMetalData((prev) => ({ ...prev, weight: "" }));
       toast.success("Metal record created successfully!");
     } catch (err) {
       toast.error(err.message || "Failed to create record");
@@ -160,16 +197,12 @@ export default function CreateMetal() {
     }
   };
 
-  const toggleLock = () => {
-    setIsLocked((prev) => !prev);
-  };
-
   const handleNewEntry = () => {
     setShowCertificate(false);
     setSerialNumber("");
     setOwnerExists(false);
     setOwnerId(null);
-    setOwnerData({ full_name: "", phone: "", city: "" });
+    setOwnerData({ full_name: "", phone: "" });
     setMetalData({
       origin: "",
       production_date: "",
@@ -179,7 +212,6 @@ export default function CreateMetal() {
       purity: "",
       username: "",
     });
-    setIsLocked(false);
     setLastCreated(null);
     serialRef.current?.focus();
   };
@@ -202,7 +234,6 @@ export default function CreateMetal() {
       <div class="ct">Certificate</div>
       <div class="r"><span class="l">Owner</span><span>${lastCreated.owner_name}</span></div>
       <div class="r"><span class="l">Serial Number</span><span>${lastCreated.serial_number}</span></div>
-      <div class="r"><span class="l">City</span><span>${lastCreated.owner_city || "-"}</span></div>
       <div class="r"><span class="l">Metal Type</span><span>${lastCreated.metal_type}</span></div>
       <div class="r"><span class="l">Weight</span><span>${lastCreated.weight} ${lastCreated.weight_type}</span></div>
       <div class="r"><span class="l">Purity</span><span>${lastCreated.purity}</span></div>
@@ -214,7 +245,8 @@ export default function CreateMetal() {
     printWindow.document.close();
   };
 
-  const disabledClass = "opacity-60 cursor-not-allowed bg-gray-100";
+  const inputClass = "w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent";
+  const selectClass = "w-full px-4 py-2.5 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-yellow-400 focus:border-transparent";
 
   return (
     <div>
@@ -252,7 +284,6 @@ export default function CreateMetal() {
                 {[
                   ["Owner", lastCreated.owner_name],
                   ["Serial Number", lastCreated.serial_number],
-                  ["City", lastCreated.owner_city || "-"],
                   ["Metal Type", lastCreated.metal_type],
                   ["Weight", `${lastCreated.weight} ${lastCreated.weight_type}`],
                   ["Purity", lastCreated.purity],
@@ -293,11 +324,11 @@ export default function CreateMetal() {
                   setSerialNumber(val);
                 }
               }}
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+              className={inputClass}
             />
             {serialNumber && ownerExists && (
               <span className="inline-flex items-center gap-1 mt-2 text-xs font-medium px-2 py-1 rounded bg-green-100 text-green-700">
-                <CheckCircle className="w-3.5 h-3.5" /> Existing Owner
+                <CheckCircle className="w-3.5 h-3.5" /> Existing Owner — fields auto-populated
               </span>
             )}
             {serialNumber && !ownerExists && SERIAL_REGEX.test(serialNumber) && (
@@ -310,15 +341,14 @@ export default function CreateMetal() {
 
         <div className="p-6">
           <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">Owner Details</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Full Name <span className="text-red-500">*</span></label>
               <input
                 type="text"
                 value={ownerData.full_name}
                 onChange={(e) => setOwnerData({ ...ownerData, full_name: e.target.value })}
-                disabled={ownerExists || isLocked}
-                className={`w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent ${ownerExists ? disabledClass : ""}`}
+                className={inputClass}
                 placeholder="Owner full name"
               />
             </div>
@@ -328,49 +358,22 @@ export default function CreateMetal() {
                 type="text"
                 value={ownerData.phone}
                 onChange={(e) => setOwnerData({ ...ownerData, phone: e.target.value })}
-                disabled={ownerExists || isLocked}
-                className={`w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent ${ownerExists ? disabledClass : ""}`}
+                className={inputClass}
                 placeholder="Phone number"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">City</label>
-              <input
-                type="text"
-                value={ownerData.city}
-                onChange={(e) => setOwnerData({ ...ownerData, city: e.target.value })}
-                disabled={ownerExists || isLocked}
-                className={`w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent ${ownerExists ? disabledClass : ""}`}
-                placeholder="City"
               />
             </div>
           </div>
         </div>
 
         <div className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">Metal Details</h2>
-            <button
-              type="button"
-              onClick={toggleLock}
-              className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
-              title={isLocked ? "Click to unlock" : "Click to lock redundant fields"}
-              aria-label={isLocked ? "Unlock" : "Lock"}
-            >
-              {isLocked ? (
-                <Unlock className="w-5 h-5 text-gray-500" />
-              ) : (
-                <Lock className="w-5 h-5 text-gray-500" />
-              )}
-            </button>
-          </div>
+          <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">Metal Details</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Metal Type <span className="text-red-500">*</span></label>
               <select
                 value={metalData.metal_type}
                 onChange={(e) => setMetalData({ ...metalData, metal_type: e.target.value })}
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                className={selectClass}
               >
                 {METAL_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
@@ -381,8 +384,7 @@ export default function CreateMetal() {
               <select
                 value={metalData.weight_type}
                 onChange={(e) => setMetalData({ ...metalData, weight_type: e.target.value })}
-                disabled={isLocked}
-                className={`w-full px-4 py-2.5 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-yellow-400 focus:border-transparent ${isLocked ? disabledClass : ""}`}
+                className={selectClass}
               >
                 {WEIGHT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
@@ -396,7 +398,7 @@ export default function CreateMetal() {
                 step="0.01"
                 value={metalData.weight}
                 onChange={(e) => setMetalData({ ...metalData, weight: e.target.value })}
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                className={inputClass}
                 placeholder="Enter weight"
               />
             </div>
@@ -409,42 +411,42 @@ export default function CreateMetal() {
                 step="0.01"
                 value={metalData.purity}
                 onChange={(e) => setMetalData({ ...metalData, purity: e.target.value })}
-                disabled={isLocked}
-                className={`w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent ${isLocked ? disabledClass : ""}`}
+                className={inputClass}
                 placeholder="Enter purity"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Origin</label>
-              <input
-                type="text"
+              <label className="block text-sm font-medium text-gray-700 mb-1">Origin (City) <span className="text-red-500">*</span></label>
+              <select
                 value={metalData.origin}
                 onChange={(e) => setMetalData({ ...metalData, origin: e.target.value })}
-                disabled={isLocked}
-                className={`w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent ${isLocked ? disabledClass : ""}`}
-                placeholder="e.g. Lahore"
-              />
+                className={selectClass}
+              >
+                <option value="">Select city</option>
+                {PAKISTANI_CITIES.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Production Date</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Production Date <span className="text-red-500">*</span></label>
               <input
                 type="date"
                 value={metalData.production_date}
                 onChange={(e) => setMetalData({ ...metalData, production_date: e.target.value })}
-                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+                className={inputClass}
               />
             </div>
 
             <div className="md:col-span-2 lg:col-span-3">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Purchaser / Username</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Purchaser / Username <span className="text-gray-400">(optional)</span></label>
               <input
                 type="text"
                 value={metalData.username}
                 onChange={(e) => setMetalData({ ...metalData, username: e.target.value })}
-                disabled={isLocked}
-                className={`w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-transparent ${isLocked ? disabledClass : ""}`}
+                className={inputClass}
                 placeholder="Optional"
               />
             </div>

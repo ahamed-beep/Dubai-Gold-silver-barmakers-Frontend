@@ -2,15 +2,12 @@
 
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import QRCode from "react-qr-code";
 import { supabase } from "../api/supabaseClient";
 
 const SERIAL_REGEX = /^[a-zA-Z0-9]+$/;
 
 const Verifygold = () => {
   const [serialNumber, setSerialNumber] = useState("");
-  const [owner, setOwner] = useState(null);
-  const [metals, setMetals] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
@@ -23,8 +20,10 @@ const Verifygold = () => {
     }
   };
 
-  const fetchBySerial = async () => {
+  const handleSubmit = async (e) => {
+    e.preventDefault();
     const trimmed = serialNumber.trim();
+
     if (!trimmed) {
       setError("Please enter a serial number");
       return;
@@ -36,13 +35,11 @@ const Verifygold = () => {
 
     setLoading(true);
     setError("");
-    setOwner(null);
-    setMetals([]);
 
     try {
       const { data: ownerData, error: ownerErr } = await supabase
         .from("owners")
-        .select("*")
+        .select("id")
         .eq("serial_number", trimmed)
         .single();
 
@@ -52,33 +49,17 @@ const Verifygold = () => {
         return;
       }
 
-      setOwner(ownerData);
-
-      const { data: metalsData } = await supabase
-        .from("metals_with_details")
-        .select("*")
-        .eq("serial_number", trimmed);
-
-      setMetals(metalsData || []);
+      navigate(`/verify/${trimmed}`);
     } catch (err) {
       console.error(err);
-      setError("Something went wrong");
+      setError("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    fetchBySerial();
-  };
-
   const handleKeyPress = (e) => {
     if (e.key === "Enter") handleSubmit(e);
-  };
-
-  const openCertificate = (metalId) => {
-    navigate(`/certificate/${metalId}`);
   };
 
   return (
@@ -115,37 +96,12 @@ const Verifygold = () => {
             <div className="pt-4 flex justify-center">
               <button
                 type="submit"
-                onClick={handleSubmit}
                 className="bg-yellow-300 hover:bg-yellow-400 text-gray-600 text-sm px-5 py-2 rounded-md transition-colors duration-200"
               >
                 {loading ? "Loading..." : "VIEW CERTIFICATE"}
               </button>
             </div>
           </form>
-
-          {owner && metals.length > 0 && (
-            <div className="mt-12 w-full max-w-2xl space-y-4">
-              <div className="bg-black/50 backdrop-blur-sm rounded-lg px-6 py-3 text-center">
-                <p className="text-yellow-300 font-medium">
-                  Owner: {owner.full_name} | Serial: {owner.serial_number} | City: {owner.city || "-"}
-                </p>
-              </div>
-              <div className="flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => navigate("/dealers")}
-                  className="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-medium text-sm px-5 py-2 rounded-md transition-colors duration-200 shadow-md"
-                >
-                  Authorized Dealers
-                </button>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {metals.map((m) => (
-                  <CertificateCard key={m.id} metal={m} onView={() => openCertificate(m.id)} />
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
@@ -157,35 +113,5 @@ const Verifygold = () => {
     </main>
   );
 };
-
-function CertificateCard({ metal, onView }) {
-  const certUrl = typeof window !== "undefined" ? `${window.location.origin}/certificate/${metal.id}` : "";
-
-  return (
-    <div className="bg-white rounded-lg shadow-lg p-6 border border-gray-200">
-      <div className="space-y-2 text-sm mb-4">
-        <p><span className="font-semibold text-gray-800">Owner:</span> {metal.owner_name}</p>
-        <p><span className="font-semibold text-gray-800">Serial:</span> {metal.serial_number}</p>
-        <p><span className="font-semibold text-gray-800">City:</span> {metal.owner_city || "-"}</p>
-        <p><span className="font-semibold text-gray-800">Metal:</span> {metal.metal_type}</p>
-        <p><span className="font-semibold text-gray-800">Weight:</span> {metal.weight} {metal.weight_type}</p>
-        <p><span className="font-semibold text-gray-800">Purity:</span> {metal.purity}</p>
-        <p><span className="font-semibold text-gray-800">Origin:</span> {metal.origin || "-"}</p>
-        <p><span className="font-semibold text-gray-800">Production Date:</span> {metal.production_date || "-"}</p>
-      </div>
-      <div className="flex items-center justify-between">
-        <div className="flex-shrink-0">
-          <QRCode value={certUrl} size={80} level="M" />
-        </div>
-        <button
-          onClick={onView}
-          className="bg-yellow-300 hover:bg-yellow-400 text-gray-700 px-4 py-2 rounded-md text-sm font-medium"
-        >
-          View Full Certificate
-        </button>
-      </div>
-    </div>
-  );
-}
 
 export default Verifygold;

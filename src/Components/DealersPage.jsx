@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../api/supabaseClient";
-import { MapPin, Phone, Mail, Globe, Image as ImageIcon, ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { MapPin, Phone, Mail, Globe, Image as ImageIcon, ArrowLeft, ChevronLeft, ChevronRight, X } from "lucide-react";
 import Navbar from "./Navbar";
 import AtombeatFooter from "./Footer";
 
@@ -27,6 +27,7 @@ export default function DealersPage() {
   const [cityFilter, setCityFilter] = useState("");
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
+  const [enlargedImage, setEnlargedImage] = useState(null);
   const scrollRef = useRef(null);
 
   useEffect(() => {
@@ -216,11 +217,17 @@ export default function DealersPage() {
                         >
                           <div className="flex items-start gap-3 mb-3">
                             {d.image_url ? (
-                              <img
-                                src={d.image_url}
-                                alt={d.name}
-                                className="w-14 h-14 rounded-lg object-cover flex-shrink-0"
-                              />
+                              <button
+                                type="button"
+                                onClick={() => setEnlargedImage(d.image_url)}
+                                className="w-14 h-14 rounded-lg overflow-hidden flex-shrink-0 cursor-pointer hover:opacity-90 transition-opacity focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                              >
+                                <img
+                                  src={d.image_url}
+                                  alt={d.name}
+                                  className="w-full h-full object-cover"
+                                />
+                              </button>
                             ) : (
                               <div className="w-14 h-14 bg-gray-100 rounded-lg flex items-center justify-center flex-shrink-0">
                                 <ImageIcon className="w-6 h-6 text-gray-300" />
@@ -269,6 +276,27 @@ export default function DealersPage() {
         <AtombeatFooter />
       </div>
 
+      {enlargedImage && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setEnlargedImage(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setEnlargedImage(null)}
+            className="absolute top-4 right-4 w-10 h-10 flex items-center justify-center bg-white/20 hover:bg-white/30 rounded-full text-white transition-colors"
+            aria-label="Close"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <img
+            src={enlargedImage}
+            alt="Enlarged view"
+            className="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </div>
   );
 }

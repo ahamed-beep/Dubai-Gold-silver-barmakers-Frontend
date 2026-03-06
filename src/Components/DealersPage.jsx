@@ -25,6 +25,8 @@ export default function DealersPage() {
   const [fetchError, setFetchError] = useState("");
   const [search, setSearch] = useState("");
   const [cityFilter, setCityFilter] = useState("");
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
   const scrollRef = useRef(null);
 
   useEffect(() => {
@@ -75,9 +77,31 @@ export default function DealersPage() {
     return grouped;
   }, [dealers, search, cityFilter]);
 
+  const updateScrollState = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 5);
+    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 5);
+  };
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    updateScrollState();
+    el.addEventListener("scroll", updateScrollState);
+    window.addEventListener("resize", updateScrollState);
+    return () => {
+      el.removeEventListener("scroll", updateScrollState);
+      window.removeEventListener("resize", updateScrollState);
+    };
+  }, []);
+
   const scroll = (dir) => {
-    if (!scrollRef.current) return;
-    scrollRef.current.scrollBy({ left: dir * 260, behavior: "smooth" });
+    const el = scrollRef.current;
+    if (!el) return;
+    const step = 280;
+    const target = el.scrollLeft + dir * step;
+    el.scrollTo({ left: Math.max(0, Math.min(target, el.scrollWidth - el.clientWidth)), behavior: "smooth" });
   };
 
   return (
@@ -108,13 +132,14 @@ export default function DealersPage() {
             <div className="relative mb-10">
               <button
                 onClick={() => scroll(-1)}
-                className="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-9 h-9 flex items-center justify-center bg-black/60 hover:bg-black/80 text-white rounded-full shadow-lg transition-colors"
+                disabled={!canScrollLeft}
+                className={`absolute left-0 top-1/2 -translate-y-1/2 z-10 w-9 h-9 flex items-center justify-center text-white rounded-full shadow-lg transition-colors ${canScrollLeft ? "bg-black/60 hover:bg-black/80 cursor-pointer" : "bg-black/30 cursor-not-allowed opacity-50"}`}
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
               <div
                 ref={scrollRef}
-                className="flex gap-4 overflow-x-auto scrollbar-hide py-2 px-10 snap-x snap-mandatory"
+                className="flex gap-4 overflow-x-auto py-2 px-10 snap-x snap-mandatory"
                 style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
               >
                 {PRODUCT_IMAGES.map((img, i) => (
@@ -132,7 +157,8 @@ export default function DealersPage() {
               </div>
               <button
                 onClick={() => scroll(1)}
-                className="absolute right-0 top-1/2 -translate-y-1/2 z-10 w-9 h-9 flex items-center justify-center bg-black/60 hover:bg-black/80 text-white rounded-full shadow-lg transition-colors"
+                disabled={!canScrollRight}
+                className={`absolute right-0 top-1/2 -translate-y-1/2 z-10 w-9 h-9 flex items-center justify-center text-white rounded-full shadow-lg transition-colors ${canScrollRight ? "bg-black/60 hover:bg-black/80 cursor-pointer" : "bg-black/30 cursor-not-allowed opacity-50"}`}
               >
                 <ChevronRight className="w-5 h-5" />
               </button>

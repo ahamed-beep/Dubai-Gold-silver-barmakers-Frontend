@@ -28,21 +28,62 @@ export default function CreateMetal() {
   const [lastCreated, setLastCreated] = useState(null);
   const serialRef = useRef(null);
   const debounceRef = useRef(null);
+  const initialLoadDone = useRef(false);
 
   useEffect(() => {
+    if (initialLoadDone.current) return;
+    initialLoadDone.current = true;
+
+    const loadLastEntry = async () => {
+      const { data: lastMetal } = await supabase
+        .from("metals_with_details")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .single();
+
+      if (lastMetal) {
+        setSerialNumber(lastMetal.serial_number || "");
+        setOwnerExists(true);
+        setOwnerId(lastMetal.owner_id);
+        setOwnerData({
+          full_name: lastMetal.owner_name || "",
+          phone: "",
+        });
+        setMetalData({
+          origin: lastMetal.origin || "",
+          production_date: lastMetal.production_date || "",
+          metal_type: lastMetal.metal_type || "GOLD",
+          weight_type: lastMetal.weight_type || "Tola",
+          weight: lastMetal.weight?.toString() || "",
+          purity: lastMetal.purity?.toString() || "",
+          username: lastMetal.username || "",
+        });
+
+        if (lastMetal.owner_id) {
+          const { data: ownerRow } = await supabase
+            .from("owners")
+            .select("phone")
+            .eq("id", lastMetal.owner_id)
+            .single();
+          if (ownerRow) {
+            setOwnerData((prev) => ({ ...prev, phone: ownerRow.phone || "" }));
+          }
+        }
+      }
+    };
+
+    loadLastEntry();
+  }, []);
+
+  const userHasTyped = useRef(false);
+
+  useEffect(() => {
+    if (!userHasTyped.current) return;
+
     if (!serialNumber.trim() || !SERIAL_REGEX.test(serialNumber)) {
       setOwnerExists(false);
       setOwnerId(null);
-      setOwnerData({ full_name: "", phone: "" });
-      setMetalData({
-        origin: "",
-        production_date: "",
-        metal_type: "GOLD",
-        weight_type: "Tola",
-        weight: "",
-        purity: "",
-        username: "",
-      });
       return;
     }
 
@@ -60,39 +101,9 @@ export default function CreateMetal() {
         setOwnerExists(true);
         setOwnerId(owner.id);
         setOwnerData({ full_name: owner.full_name, phone: owner.phone || "" });
-
-        const { data: metals } = await supabase
-          .from("metals")
-          .select("*")
-          .eq("owner_id", owner.id)
-          .order("created_at", { ascending: false })
-          .limit(1);
-
-        if (metals && metals.length > 0) {
-          const latest = metals[0];
-          setMetalData({
-            origin: latest.origin || "",
-            production_date: latest.production_date || "",
-            metal_type: latest.metal_type || "GOLD",
-            weight_type: latest.weight_type || "Tola",
-            weight: latest.weight?.toString() || "",
-            purity: latest.purity?.toString() || "",
-            username: latest.username || "",
-          });
-        }
       } else {
         setOwnerExists(false);
         setOwnerId(null);
-        setOwnerData({ full_name: "", phone: "" });
-        setMetalData({
-          origin: "",
-          production_date: "",
-          metal_type: "GOLD",
-          weight_type: "Tola",
-          weight: "",
-          purity: "",
-          username: "",
-        });
       }
     }, 400);
 
@@ -198,6 +209,7 @@ export default function CreateMetal() {
   };
 
   const handleNewEntry = () => {
+    userHasTyped.current = true;
     setShowCertificate(false);
     setSerialNumber("");
     setOwnerExists(false);
@@ -321,6 +333,7 @@ export default function CreateMetal() {
               onChange={(e) => {
                 const val = e.target.value;
                 if (val === "" || SERIAL_REGEX.test(val)) {
+                  userHasTyped.current = true;
                   setSerialNumber(val);
                 }
               }}

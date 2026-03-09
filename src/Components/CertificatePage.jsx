@@ -45,25 +45,26 @@ export default function CertificatePage() {
   const displayMetal = siblings.find((m) => m.id === Number(selectedId)) || metal;
 
   const handleDownload = async () => {
-    if (!displayMetal) return;
+    if (!displayMetal || !certificateRef.current) return;
     try {
       const logoBase64 = await imgToBase64("/Images/newlogo.webp");
-      const printWindow = window.open("", "_blank");
-      if (!printWindow) return;
-      const qrSvg = certificateRef.current?.querySelector("svg");
+      const qrSvg = certificateRef.current.querySelector("svg");
       const svgData = qrSvg ? new XMLSerializer().serializeToString(qrSvg) : "";
-
-      printWindow.document.write(`<!DOCTYPE html><html><head><title>Certificate ${displayMetal.serial_number}</title>
-        <style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,sans-serif;background:#fff;color:#1f2937;padding:32px}
-        @media print{.no-print{display:none!important}}
-        .c{max-width:672px;margin:0 auto}.h{text-align:center;margin-bottom:24px}
+      const certHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:-apple-system,sans-serif;background:#fff;color:#1f2937;padding:24px}
+        .c{max-width:672px;margin:0 auto}
+        .h{text-align:center;margin-bottom:24px}
         .logo{width:64px;height:64px;object-fit:contain;margin:0 auto 8px}
-        .t{font-size:1.8rem;font-weight:bold;color:#DB9500}.sub{font-size:.9rem;color:#888;margin-top:4px}
+        .t{font-size:1.8rem;font-weight:bold;color:#DB9500}
+        .sub{font-size:.9rem;color:#888;margin-top:4px}
         .ct{text-align:center;margin-bottom:24px;font-size:1.5rem;font-weight:600}
         .r{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #e5e7eb;font-size:1rem}
-        .r:last-child{border:none}.l{font-weight:600}.q{margin-top:20px}
+        .r:last-child{border:none}
+        .l{font-weight:600}
+        .q{margin-top:20px}
         .f{margin-top:24px;text-align:center;font-size:.75rem;color:#888}
-        </style></head><body><div class="c">
+      </style></head><body><div class="c">
         <div class="h"><img src="${logoBase64}" class="logo" alt=""/><div class="t">DUBAI Gold/Silver-BarMaker</div><div class="sub">Made in Pakistan</div></div>
         <div class="ct">Certificate</div>
         <div class="r"><span class="l">Owner</span><span>${displayMetal.owner_name}</span></div>
@@ -75,8 +76,45 @@ export default function CertificatePage() {
         <div class="r"><span class="l">Date</span><span>${displayMetal.production_date || "-"}</span></div>
         <div class="q">${svgData}</div>
         <div class="f"><p>This product ${displayMetal.serial_number} and its certificate are not challengeable in any court of law.</p></div>
-        </div><script>window.onload=function(){setTimeout(function(){window.print();window.onafterprint=function(){window.close()}},800)}</script></body></html>`);
-      printWindow.document.close();
+      </div></body></html>`;
+
+      const iframe = document.createElement("iframe");
+      iframe.style.cssText = "position:absolute;left:-9999px;top:0;width:672px;height:900px;border:none;";
+      document.body.appendChild(iframe);
+      iframe.srcdoc = certHtml;
+
+      await new Promise((resolve, reject) => {
+        iframe.onload = () => setTimeout(resolve, 300);
+        iframe.onerror = reject;
+      });
+
+      const [html2canvas, { default: jsPDF }] = await Promise.all([
+        import("html2canvas"),
+        import("jspdf"),
+      ]);
+      const target = iframe.contentDocument?.body;
+      if (!target) throw new Error("Iframe body not found");
+      const canvas = await html2canvas.default(target, {
+        scale: 2,
+        backgroundColor: "#ffffff",
+        logging: false,
+      });
+      document.body.removeChild(iframe);
+
+      const imgData = canvas.toDataURL("image/png");
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const imgW = canvas.width;
+      const imgH = canvas.height;
+      const pxToMm = 25.4 / 96;
+      const imgWmm = imgW * pxToMm;
+      const imgHmm = imgH * pxToMm;
+      const scale = Math.min(pageW / imgWmm, pageH / imgHmm, 1);
+      const w = imgWmm * scale;
+      const h = imgHmm * scale;
+      pdf.addImage(imgData, "PNG", 0, 0, w, h);
+      pdf.save(`certificate-${displayMetal.serial_number || displayMetal.id}.pdf`);
     } catch (err) {
       console.error(err);
     }

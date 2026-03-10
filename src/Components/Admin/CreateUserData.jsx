@@ -23,6 +23,7 @@ export default function ProfileForm() {
   const [errors, setErrors] = useState({})
   const [showToast, setShowToast] = useState(false)
   const [showCertificate, setShowCertificate] = useState(false)
+  const [createdMetalId, setCreatedMetalId] = useState(null)
 
   const initialFormData = {
     barNumber: "",
@@ -76,6 +77,7 @@ export default function ProfileForm() {
 
   const handleReset = () => {
     setFormData(initialFormData)
+    setCreatedMetalId(null)
     setErrors({}) // Clear errors when resetting
   }
 
@@ -119,6 +121,7 @@ export default function ProfileForm() {
         productionDate: data?.production_date || formData.productionDate,
         username: data?.username || formData.username,
       });
+      setCreatedMetalId(data?.id ?? null);
 
       setShowCertificate(true);
       setShowToast(true);
@@ -510,7 +513,11 @@ export default function ProfileForm() {
                   <div className="text-right">
                     <div className="mb-3">
                       <QRCode
-                        value={`http://dubaigoldsilver-barmakers.site/`}
+                        value={
+                          createdMetalId
+                            ? `${window.location.origin}/certificate/${createdMetalId}`
+                            : window.location.origin
+                        }
                         size={80}
                         bgColor="#ffffff"
                         fgColor="#000000"

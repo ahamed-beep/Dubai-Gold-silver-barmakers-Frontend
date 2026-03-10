@@ -2,7 +2,11 @@
 
 import { QRCodeSVG } from "qrcode.react"
 
-export default function Certificate({ formData }) {
+export default function Certificate({ formData, metalId }) {
+  const fallbackUrl = "https://dubaigoldsilver.com";
+  const origin = typeof window !== "undefined" ? window.location.origin : fallbackUrl;
+  const certificateUrl = metalId ? `${origin}/certificate/${metalId}` : fallbackUrl;
+
   return (
     <div className="bg-white p-8 max-w-4xl mx-auto border-2 border-black">
       {/* Header Section */}
@@ -28,7 +32,7 @@ export default function Certificate({ formData }) {
         {/* QR Code and Date */}
         <div className="text-right">
           <div className="mb-2">
-            <QRCodeSVG value="https://dubaigoldsilver.com" size={80} level="M" includeMargin={true} />
+            <QRCodeSVG value={certificateUrl} size={80} level="M" includeMargin={true} />
           </div>
           <div className="text-sm font-medium">Date: ________________</div>
         </div>

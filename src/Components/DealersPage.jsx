@@ -1,7 +1,7 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../api/supabaseClient";
-import { MapPin, Phone, Mail, Globe, Image as ImageIcon, ArrowLeft, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { MapPin, Phone, Mail, Globe, Image as ImageIcon, ArrowLeft, X } from "lucide-react";
 import Navbar from "./Navbar";
 import AtombeatFooter from "./Footer";
 
@@ -25,10 +25,7 @@ export default function DealersPage() {
   const [fetchError, setFetchError] = useState("");
   const [search, setSearch] = useState("");
   const [cityFilter, setCityFilter] = useState("");
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
   const [enlargedImage, setEnlargedImage] = useState(null);
-  const scrollRef = useRef(null);
 
   useEffect(() => {
     const fetchDealers = async () => {
@@ -78,32 +75,6 @@ export default function DealersPage() {
     return grouped;
   }, [dealers, search, cityFilter]);
 
-  const updateScrollState = () => {
-    const el = scrollRef.current;
-    if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 5);
-    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 5);
-  };
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    updateScrollState();
-    el.addEventListener("scroll", updateScrollState);
-    window.addEventListener("resize", updateScrollState);
-    return () => {
-      el.removeEventListener("scroll", updateScrollState);
-      window.removeEventListener("resize", updateScrollState);
-    };
-  }, []);
-
-  const scroll = (dir) => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const step = 280;
-    const target = el.scrollLeft + dir * step;
-    el.scrollTo({ left: Math.max(0, Math.min(target, el.scrollWidth - el.clientWidth)), behavior: "smooth" });
-  };
 
   return (
     <div className="min-h-screen relative">
@@ -130,39 +101,38 @@ export default function DealersPage() {
               Authorized Dealers
             </h1>
 
-            <div className="relative mb-10">
-              <button
-                onClick={() => scroll(-1)}
-                disabled={!canScrollLeft}
-                className={`absolute left-0 top-1/2 -translate-y-1/2 z-10 w-9 h-9 flex items-center justify-center text-white rounded-full shadow-lg transition-colors ${canScrollLeft ? "bg-black/60 hover:bg-black/80 cursor-pointer" : "bg-black/30 cursor-not-allowed opacity-50"}`}
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-              <div
-                ref={scrollRef}
-                className="flex gap-4 overflow-x-auto py-2 px-10 snap-x snap-mandatory"
-                style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-              >
-                {PRODUCT_IMAGES.map((img, i) => (
-                  <div
+            {/* Auto-scrolling marquee */}
+            <div className="relative mb-10 overflow-hidden">
+              <div className="marquee-track flex gap-4 py-2">
+                {[...PRODUCT_IMAGES, ...PRODUCT_IMAGES].map((img, i) => (
+                  <button
                     key={i}
-                    className="flex-shrink-0 w-48 sm:w-56 md:w-60 snap-center"
+                    type="button"
+                    onClick={() => setEnlargedImage(img.src)}
+                    className="flex-shrink-0 w-48 sm:w-56 md:w-60 focus:outline-none rounded-lg overflow-hidden shadow-lg hover:opacity-90 transition-opacity cursor-pointer"
+                    aria-label={`View ${img.alt}`}
                   >
                     <img
                       src={img.src}
                       alt={img.alt}
-                      className="w-full h-48 sm:h-56 md:h-64 object-cover rounded-lg shadow-lg"
+                      className="w-full h-48 sm:h-56 md:h-64 object-cover"
                     />
-                  </div>
+                  </button>
                 ))}
               </div>
-              <button
-                onClick={() => scroll(1)}
-                disabled={!canScrollRight}
-                className={`absolute right-0 top-1/2 -translate-y-1/2 z-10 w-9 h-9 flex items-center justify-center text-white rounded-full shadow-lg transition-colors ${canScrollRight ? "bg-black/60 hover:bg-black/80 cursor-pointer" : "bg-black/30 cursor-not-allowed opacity-50"}`}
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
+              <style>{`
+                .marquee-track {
+                  width: max-content;
+                  animation: marquee-scroll 45s linear infinite;
+                }
+                .marquee-track:hover {
+                  animation-play-state: paused;
+                }
+                @keyframes marquee-scroll {
+                  0%   { transform: translateX(0); }
+                  100% { transform: translateX(-50%); }
+                }
+              `}</style>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-4 mb-8">
